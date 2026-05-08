@@ -53,8 +53,33 @@
           <button class="tab" data-game="tetris">NES Tetris</button>
           <button class="tab" data-game="pong">Pong</button>
           <button class="tab" data-game="nvda">NVDA Chart</button>
+          <button class="tab" data-game="leaderboards">Leaderboards</button>
         </nav>
       </header>
+
+      <section class="auth-panel" aria-label="Account panel">
+        <div class="auth-status">
+          <strong id="auth-status-label">Logged out</strong>
+          <span id="auth-message">Log in to save scores, or continue as guest.</span>
+        </div>
+        <div class="auth-forms">
+          <form id="signup-form" class="auth-form">
+            <input id="signup-username" type="text" autocomplete="username" placeholder="Username" required>
+            <input id="signup-email" type="email" autocomplete="email" placeholder="Email" required>
+            <input id="signup-password" type="password" autocomplete="new-password" placeholder="Password" required>
+            <button type="submit">Sign Up</button>
+          </form>
+          <form id="login-form" class="auth-form">
+            <input id="login-email" type="email" autocomplete="email" placeholder="Email" required>
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="Password" required>
+            <button type="submit">Log In</button>
+          </form>
+          <div class="auth-actions">
+            <button id="guest-button" type="button">Guest</button>
+            <button id="logout-button" type="button">Log Out</button>
+          </div>
+        </div>
+      </section>
 
       <section id="menu-view" class="game-view active">
         <div class="game-menu">
@@ -181,8 +206,46 @@
         <p id="nvda-message" class="status">Daily OHLC candlesticks for NVDA.</p>
         <canvas id="nvda-canvas" class="arcade-canvas" width="900" height="520" aria-label="NVDA candlestick chart"></canvas>
       </section>
+
+      <section id="leaderboards-view" class="game-view">
+        <div class="toolbar">
+          <div class="stats">
+            <strong>Leaderboards</strong>
+            <span id="leaderboard-status">Top 100</span>
+          </div>
+          <div class="controls">
+            <select id="leaderboard-type" aria-label="Leaderboard type">
+              <option value="minesweeper">Minesweeper</option>
+              <option value="block_blast">Block Blast</option>
+              <option value="tetris">NES Tetris</option>
+              <option value="pong">Pong Ranking</option>
+            </select>
+            <select id="leaderboard-mode" aria-label="Leaderboard mode">
+              <option>Easy</option>
+              <option>Medium</option>
+              <option>Hard</option>
+            </select>
+            <button id="leaderboard-refresh" type="button">Refresh</button>
+          </div>
+        </div>
+        <p id="leaderboard-message" class="status">Choose a leaderboard.</p>
+        <div class="leaderboard-table-wrap">
+          <table class="leaderboard-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Username</th>
+                <th>Value</th>
+                <th>Updated</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+          </table>
+        </div>
+      </section>
     </section>
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,10 +1,21 @@
 const PASSWORD = "123";
 
+const SUPABASE_URL = "https://ekvusinkzmydiwodazzg.supabase.co";
+
+const SUPABASE_ANON_KEY = "sb_publishable_Xi19dcmmuGh5qLizgM-InA_7HYVxtLx";
+
+const supabaseClient = window.supabase?.createClient
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
 const lockScreen = document.querySelector("#lock-screen");
 const arcadeScreen = document.querySelector("#arcade-screen");
 const display = document.querySelector("#calc-display");
 let pieceIdCounter = 0;
 let activeGame = "menu";
+let currentUser = null;
+let currentProfile = null;
+let isGuest = false;
 const calculator = {
   display: "0",
   entry: "0",
@@ -202,6 +213,9 @@ function showCalculatorError() {
 function unlockArcade() {
   lockScreen.classList.remove("active");
   arcadeScreen.classList.add("active");
+  if (!currentUser && !isGuest) {
+    setAuthMessage("Log in to save scores, or continue as guest.");
+  }
 }
 
 document.querySelectorAll("[data-game]").forEach((button) => {
@@ -215,6 +229,376 @@ function showGame(game) {
   });
   document.querySelectorAll(".game-view").forEach((view) => view.classList.remove("active"));
   document.querySelector(`#${game}-view`)?.classList.add("active");
+  if (game === "leaderboards") refreshLeaderboard();
+}
+
+const authStatusLabel = document.querySelector("#auth-status-label");
+const authMessage = document.querySelector("#auth-message");
+const signupForm = document.querySelector("#signup-form");
+const loginForm = document.querySelector("#login-form");
+const logoutButton = document.querySelector("#logout-button");
+const guestButton = document.querySelector("#guest-button");
+const leaderboardTypeEl = document.querySelector("#leaderboard-type");
+const leaderboardModeEl = document.querySelector("#leaderboard-mode");
+const leaderboardRefresh = document.querySelector("#leaderboard-refresh");
+const leaderboardBody = document.querySelector("#leaderboard-body");
+const leaderboardMessage = document.querySelector("#leaderboard-message");
+
+signupForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  signUpUser();
+});
+
+loginForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  loginUser();
+});
+
+logoutButton.addEventListener("click", logoutUser);
+guestButton.addEventListener("click", continueAsGuest);
+leaderboardTypeEl.addEventListener("change", () => {
+  leaderboardModeEl.style.display = leaderboardTypeEl.value === "minesweeper" ? "" : "none";
+  refreshLeaderboard();
+});
+leaderboardModeEl.addEventListener("change", refreshLeaderboard);
+leaderboardRefresh.addEventListener("click", refreshLeaderboard);
+
+async function initSupabaseAuth() {
+  if (!supabaseClient) {
+    setAuthMessage("Supabase is unavailable. You can still play as guest.");
+    updateAuthStatus();
+    return;
+  }
+
+  try {
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error) throw error;
+    currentUser = data.session?.user || null;
+    currentProfile = currentUser ? await getCurrentProfile() : null;
+    isGuest = false;
+    updateAuthStatus();
+  } catch (error) {
+    setAuthMessage(`Auth load failed: ${cleanSupabaseError(error)}`);
+  }
+
+  supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+    currentUser = session?.user || null;
+    currentProfile = currentUser ? await getCurrentProfile() : null;
+    if (currentUser) isGuest = false;
+    updateAuthStatus();
+  });
+}
+
+async function signUpUser() {
+  if (!supabaseClient) {
+    setAuthMessage("Supabase is unavailable. Try guest mode.");
+    return;
+  }
+
+  const username = document.querySelector("#signup-username").value.trim();
+  const email = document.querySelector("#signup-email").value.trim();
+  const password = document.querySelector("#signup-password").value;
+  if (!username || !email || !password) return;
+
+  try {
+    setAuthMessage("Creating account...");
+    const { data, error } = await supabaseClient.auth.signUp({ email, password });
+    if (error) throw error;
+    if (!data.user) throw new Error("Sign up did not return a user.");
+    await createProfile(data.user.id, username);
+    currentUser = data.user;
+    currentProfile = { id: data.user.id, username };
+    isGuest = false;
+    updateAuthStatus();
+    setAuthMessage("Account created. If email confirmation is enabled, confirm your email before logging in.");
+    signupForm.reset();
+  } catch (error) {
+    setAuthMessage(`Sign-up failed: ${cleanSupabaseError(error)}`);
+  }
+}
+
+async function loginUser() {
+  if (!supabaseClient) {
+    setAuthMessage("Supabase is unavailable. Try guest mode.");
+    return;
+  }
+
+  const email = document.querySelector("#login-email").value.trim();
+  const password = document.querySelector("#login-password").value;
+  try {
+    setAuthMessage("Logging in...");
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    currentUser = data.user;
+    currentProfile = await getCurrentProfile();
+    isGuest = false;
+    updateAuthStatus();
+    setAuthMessage("Logged in. Scores will be saved.");
+    loginForm.reset();
+  } catch (error) {
+    setAuthMessage(`Login failed: ${cleanSupabaseError(error)}`);
+  }
+}
+
+async function logoutUser() {
+  if (supabaseClient) {
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) setAuthMessage(`Logout failed: ${cleanSupabaseError(error)}`);
+  }
+  currentUser = null;
+  currentProfile = null;
+  isGuest = false;
+  updateAuthStatus();
+}
+
+function continueAsGuest() {
+  currentUser = null;
+  currentProfile = null;
+  isGuest = true;
+  updateAuthStatus();
+  setAuthMessage("Guest mode active. Scores will not be saved.");
+}
+
+async function createProfile(userId, username) {
+  const { error } = await supabaseClient
+    .from("profiles")
+    .insert({ id: userId, username });
+  if (error) throw error;
+}
+
+async function getCurrentProfile() {
+  if (!supabaseClient || !currentUser) return null;
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("id, username, created_at")
+    .eq("id", currentUser.id)
+    .maybeSingle();
+  if (error) {
+    setAuthMessage(`Profile load failed: ${cleanSupabaseError(error)}`);
+    return null;
+  }
+  return data;
+}
+
+async function saveMinesweeperBestTime(mode, seconds) {
+  if (!canSaveScores()) return { saved: false, guest: isGuest };
+  try {
+    const { data, error } = await supabaseClient
+      .from("minesweeper_records")
+      .select("best_time_seconds")
+      .eq("user_id", currentUser.id)
+      .eq("mode", mode)
+      .maybeSingle();
+    if (error) throw error;
+    if (data && Number(data.best_time_seconds) <= seconds) return { saved: false, improved: false };
+    const { error: saveError } = await supabaseClient
+      .from("minesweeper_records")
+      .upsert({
+        user_id: currentUser.id,
+        mode,
+        best_time_seconds: seconds,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id,mode" });
+    if (saveError) throw saveError;
+    return { saved: true };
+  } catch (error) {
+    mineMessage.textContent = `Win saved locally, but database save failed: ${cleanSupabaseError(error)}`;
+    return { saved: false, error };
+  }
+}
+
+async function saveBlockBlastHighScore(score) {
+  if (!canSaveScores()) return { saved: false, guest: isGuest };
+  try {
+    const { data, error } = await supabaseClient
+      .from("block_blast_records")
+      .select("high_score")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (data && Number(data.high_score) >= score) return { saved: false, improved: false };
+    const { error: saveError } = await supabaseClient
+      .from("block_blast_records")
+      .upsert({
+        user_id: currentUser.id,
+        high_score: score,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+    if (saveError) throw saveError;
+    return { saved: true };
+  } catch (error) {
+    blockMessage.textContent = `Score not saved: ${cleanSupabaseError(error)}`;
+    return { saved: false, error };
+  }
+}
+
+async function saveTetrisHighScore(score) {
+  if (!canSaveScores()) return { saved: false, guest: isGuest };
+  try {
+    const { data, error } = await supabaseClient
+      .from("tetris_records")
+      .select("high_score")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (data && Number(data.high_score) >= score) return { saved: false, improved: false };
+    const { error: saveError } = await supabaseClient
+      .from("tetris_records")
+      .upsert({
+        user_id: currentUser.id,
+        high_score: score,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+    if (saveError) throw saveError;
+    return { saved: true };
+  } catch (error) {
+    tetrisMessage.textContent = `Score not saved: ${cleanSupabaseError(error)}`;
+    return { saved: false, error };
+  }
+}
+
+async function incrementPongWins(mode) {
+  if (!canSaveScores()) return { saved: false, guest: isGuest };
+  try {
+    const { data, error } = await supabaseClient
+      .from("pong_records")
+      .select("wins")
+      .eq("user_id", currentUser.id)
+      .eq("mode", mode)
+      .maybeSingle();
+    if (error) throw error;
+    const wins = (data?.wins || 0) + 1;
+    const { error: saveError } = await supabaseClient
+      .from("pong_records")
+      .upsert({
+        user_id: currentUser.id,
+        mode,
+        wins,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id,mode" });
+    if (saveError) throw saveError;
+    return { saved: true, wins };
+  } catch (error) {
+    pongMessage.textContent = `Win not saved: ${cleanSupabaseError(error)}`;
+    return { saved: false, error };
+  }
+}
+
+async function loadLeaderboard(type, mode) {
+  if (!supabaseClient) throw new Error("Supabase is unavailable.");
+  if (type === "minesweeper") return loadSimpleLeaderboard("minesweeper_records", "best_time_seconds", true, mode);
+  if (type === "block_blast") return loadSimpleLeaderboard("block_blast_records", "high_score", false);
+  if (type === "tetris") return loadSimpleLeaderboard("tetris_records", "high_score", false);
+  if (type === "pong") return loadPongLeaderboard();
+  return [];
+}
+
+async function loadSimpleLeaderboard(table, valueColumn, ascending, mode) {
+  let query = supabaseClient
+    .from(table)
+    .select(`${valueColumn}, updated_at, profiles(username)`)
+    .order(valueColumn, { ascending })
+    .limit(100);
+  if (mode) query = query.eq("mode", mode);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data || []).map((row) => ({
+    username: row.profiles?.username || "Unknown",
+    value: row[valueColumn],
+    updated_at: row.updated_at,
+  }));
+}
+
+async function loadPongLeaderboard() {
+  const { data, error } = await supabaseClient
+    .from("pong_records")
+    .select("mode, wins, updated_at, profiles(username)")
+    .limit(10000);
+  if (error) throw error;
+  const byUser = new Map();
+  (data || []).forEach((row) => {
+    const username = row.profiles?.username || "Unknown";
+    if (!byUser.has(username)) {
+      byUser.set(username, { username, Easy: 0, Medium: 0, Hard: 0, Impossible: 0, updated_at: row.updated_at });
+    }
+    const record = byUser.get(username);
+    record[row.mode] = row.wins || 0;
+    if (!record.updated_at || new Date(row.updated_at) > new Date(record.updated_at)) record.updated_at = row.updated_at;
+  });
+  return [...byUser.values()]
+    .sort((a, b) => (b.Impossible - a.Impossible) || (b.Hard - a.Hard) || (b.Medium - a.Medium) || (b.Easy - a.Easy))
+    .slice(0, 100)
+    .map((row) => ({
+      username: row.username,
+      value: `I ${row.Impossible} / H ${row.Hard} / M ${row.Medium} / E ${row.Easy}`,
+      updated_at: row.updated_at,
+    }));
+}
+
+async function refreshLeaderboard() {
+  const type = leaderboardTypeEl.value;
+  const mode = leaderboardModeEl.value;
+  leaderboardModeEl.style.display = type === "minesweeper" ? "" : "none";
+  leaderboardBody.innerHTML = "";
+  leaderboardMessage.textContent = "Loading leaderboard...";
+  try {
+    const rows = await loadLeaderboard(type, type === "minesweeper" ? mode : undefined);
+    renderLeaderboard(rows, type);
+    leaderboardMessage.textContent = rows.length ? "Top 100 loaded." : "No scores yet.";
+  } catch (error) {
+    leaderboardMessage.textContent = `Leaderboard load failed: ${cleanSupabaseError(error)}`;
+  }
+}
+
+function renderLeaderboard(rows, type) {
+  leaderboardBody.innerHTML = "";
+  rows.forEach((row, index) => {
+    const tr = document.createElement("tr");
+    const value = type === "minesweeper" ? `${Number(row.value).toFixed(3)}s` : row.value;
+    tr.innerHTML = `
+      <td>${index + 1}</td>
+      <td>${escapeHtml(row.username)}</td>
+      <td>${escapeHtml(String(value))}</td>
+      <td>${formatDate(row.updated_at)}</td>
+    `;
+    leaderboardBody.append(tr);
+  });
+}
+
+function canSaveScores() {
+  return Boolean(supabaseClient && currentUser && !isGuest);
+}
+
+function updateAuthStatus() {
+  if (currentUser) {
+    authStatusLabel.textContent = `Logged in: ${currentProfile?.username || currentUser.email || "Player"}`;
+    return;
+  }
+  authStatusLabel.textContent = isGuest ? "Guest mode" : "Logged out";
+}
+
+function setAuthMessage(message) {
+  authMessage.textContent = message;
+}
+
+function cleanSupabaseError(error) {
+  const message = error?.message || String(error);
+  if (message.includes("duplicate") || error?.code === "23505") return "That username is already taken.";
+  return message;
+}
+
+function formatDate(value) {
+  return value ? new Date(value).toLocaleString() : "--";
+}
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#039;",
+  }[char]));
 }
 
 const mineLevels = {
@@ -232,6 +616,8 @@ const mineState = {
   revealed: [],
   flagged: [],
   started: false,
+  startedAt: null,
+  savedWin: false,
   over: false,
   won: false,
 };
@@ -257,6 +643,8 @@ function resetMines(level = "Easy") {
     revealed: Array.from({ length: rows }, () => Array(cols).fill(false)),
     flagged: Array.from({ length: rows }, () => Array(cols).fill(false)),
     started: false,
+    startedAt: null,
+    savedWin: false,
     over: false,
     won: false,
   });
@@ -348,6 +736,7 @@ function handleMineReveal(r, c) {
   if (!mineState.started) {
     buildMineBoard(r, c);
     mineState.started = true;
+    mineState.startedAt = performance.now();
   }
   if (mineState.revealed[r][c]) {
     chordMineCell(r, c);
@@ -375,8 +764,16 @@ function checkMineWin() {
   );
   if (!hiddenSafe) {
     mineState.won = true;
-    mineMessage.textContent = "You win!";
+    const seconds = mineState.startedAt ? (performance.now() - mineState.startedAt) / 1000 : 0;
+    mineMessage.textContent = `You win! ${seconds.toFixed(3)}s`;
     mineMessage.classList.remove("game-over");
+    if (!mineState.savedWin) {
+      mineState.savedWin = true;
+      saveMinesweeperBestTime(mineState.level, seconds).then((result) => {
+        if (result.guest) mineMessage.textContent = "Guest score not saved. Log in to save scores.";
+        else if (result.saved) mineMessage.textContent = `You win! ${seconds.toFixed(3)}s saved.`;
+      });
+    }
   }
 }
 
@@ -496,6 +893,7 @@ function resetBlocks() {
     pieces: [],
     dragging: null,
     animating: false,
+    scoreSaved: false,
     over: false,
   });
   blockMessage.textContent = "Drag a piece onto the board.";
@@ -543,6 +941,13 @@ async function placePiece(piece, row, col) {
     localStorage.setItem("blockBest", blockState.best);
     blockMessage.textContent = "Game over. Restart to play again.";
     blockMessage.classList.add("game-over");
+    if (!blockState.scoreSaved) {
+      blockState.scoreSaved = true;
+      saveBlockBlastHighScore(blockState.score).then((result) => {
+        if (result.guest) blockMessage.textContent = "Guest score not saved. Log in to save scores.";
+        else if (result.saved) blockMessage.textContent = "Game over. High score saved.";
+      });
+    }
   }
 }
 
@@ -909,6 +1314,7 @@ function resetTetris() {
     startGraceFrames: 180,
     clearing: null,
     gameOver: false,
+    scoreSaved: false,
     paused: false,
     bag: [],
     current: null,
@@ -944,6 +1350,13 @@ function spawnTetrisPiece() {
   if (!canMoveTetris(tetrisState.current, 0, 0)) {
     tetrisState.gameOver = true;
     tetrisMessage.textContent = "Game over. Restart to play again.";
+    if (!tetrisState.scoreSaved) {
+      tetrisState.scoreSaved = true;
+      saveTetrisHighScore(tetrisState.score).then((result) => {
+        if (result.guest) tetrisMessage.textContent = "Guest score not saved. Log in to save scores.";
+        else if (result.saved) tetrisMessage.textContent = "Game over. High score saved.";
+      });
+    }
   }
 }
 
@@ -1335,6 +1748,12 @@ function scorePong(side) {
   if (pongState.playerScore >= 3 || pongState.aiScore >= 3) {
     pongState.over = true;
     pongMessage.textContent = pongState.playerScore >= 3 ? "You win!" : "AI wins.";
+    if (pongState.playerScore >= 3) {
+      incrementPongWins(pongDifficultyEl.value).then((result) => {
+        if (result.guest) pongMessage.textContent = "Guest score not saved. Log in to save scores.";
+        else if (result.saved) pongMessage.textContent = "You win! Win saved.";
+      });
+    }
     return;
   }
   servePong(side === "player" ? -1 : 1);
@@ -1525,4 +1944,6 @@ resetBlocks();
 resetTetris();
 resetPong();
 loadNvdaCandles();
+leaderboardModeEl.style.display = "";
+initSupabaseAuth();
 arcadeLoop();
