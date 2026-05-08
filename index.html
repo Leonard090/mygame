@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secret Arcade</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <section id="lock-screen" class="screen active" aria-labelledby="lock-title">
+      <div class="calculator" role="application" aria-label="Secret code calculator">
+        <div class="calc-top">
+          <p id="lock-title">CALC-23</p>
+          <span>solar</span>
+        </div>
+        <output id="calc-display" class="display" aria-live="polite">0</output>
+        <div class="calc-grid">
+          <button class="calc-key muted" data-action="clear">C</button>
+          <button class="calc-key muted" data-action="backspace">DEL</button>
+          <button class="calc-key op" data-action="percent">%</button>
+          <button class="calc-key op" data-operator="/">/</button>
+          <button class="calc-key" data-digit="7">7</button>
+          <button class="calc-key" data-digit="8">8</button>
+          <button class="calc-key" data-digit="9">9</button>
+          <button class="calc-key op" data-operator="*">*</button>
+          <button class="calc-key" data-digit="4">4</button>
+          <button class="calc-key" data-digit="5">5</button>
+          <button class="calc-key" data-digit="6">6</button>
+          <button class="calc-key op" data-operator="-">-</button>
+          <button class="calc-key" data-digit="1">1</button>
+          <button class="calc-key" data-digit="2">2</button>
+          <button class="calc-key" data-digit="3">3</button>
+          <button class="calc-key op" data-operator="+">+</button>
+          <button class="calc-key wide" data-digit="0">0</button>
+          <button class="calc-key" data-action="decimal">.</button>
+          <button class="calc-key enter" data-action="enter">=</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="arcade-screen" class="screen" aria-labelledby="arcade-title">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Unlocked</p>
+          <h1 id="arcade-title">Secret Arcade</h1>
+        </div>
+        <nav class="tabs" aria-label="Game menu">
+          <button class="tab active" data-game="menu">Menu</button>
+          <button class="tab" data-game="mines">Minesweeper</button>
+          <button class="tab" data-game="blocks">Block Blast</button>
+          <button class="tab" data-game="tetris">NES Tetris</button>
+          <button class="tab" data-game="pong">Pong</button>
+          <button class="tab" data-game="nvda">NVDA Chart</button>
+        </nav>
+      </header>
+
+      <section id="menu-view" class="game-view active">
+        <div class="game-menu">
+          <button class="game-choice mines-choice" data-game="mines">
+            <span>Minesweeper</span>
+            <small>Reveal tiles, flag mines, first click opens a safe 3x3.</small>
+          </button>
+          <button class="game-choice blocks-choice" data-game="blocks">
+            <span>Block Blast</span>
+            <small>Drag the three pieces, clear rows and columns, chase combos.</small>
+          </button>
+          <button class="game-choice tetris-choice" data-game="tetris">
+            <span>NES Tetris</span>
+            <small>Level 29 speed, one-tap soft drops, and Z/X rotation.</small>
+          </button>
+          <button class="game-choice pong-choice" data-game="pong">
+            <span>Pong</span>
+            <small>Play to 3 against easy, medium, hard, or impossible AI.</small>
+          </button>
+          <button class="game-choice nvda-choice" data-game="nvda">
+            <span>NVDA Candles</span>
+            <small>Candlestick chart for NVIDIA with open, high, low, and close prices.</small>
+          </button>
+        </div>
+      </section>
+
+      <section id="mines-view" class="game-view">
+        <div class="toolbar">
+          <div class="stats">
+            <strong id="mine-level-label">Easy</strong>
+            <span id="mine-counter">Mines: 10</span>
+            <span id="flag-counter">Flags: 0</span>
+          </div>
+          <div class="controls">
+            <select id="mine-level" aria-label="Minesweeper difficulty">
+              <option>Easy</option>
+              <option>Medium</option>
+              <option>Hard</option>
+            </select>
+            <button id="mine-reset">Restart</button>
+          </div>
+        </div>
+        <p id="mine-message" class="status">Left click or tap to reveal. Right click to flag.</p>
+        <div id="mine-board" class="mine-board" aria-label="Minesweeper board"></div>
+      </section>
+
+      <section id="blocks-view" class="game-view">
+        <div class="toolbar">
+          <div class="stats">
+            <strong>Block Blast</strong>
+            <span id="block-score">Score: 0</span>
+            <span id="block-best">Best: 0</span>
+            <span id="block-lines">Lines: 0</span>
+            <span id="block-level">Level: 0</span>
+          </div>
+          <button id="block-reset">Restart</button>
+        </div>
+        <p id="block-message" class="status">Drag a piece onto the board.</p>
+        <div class="block-layout">
+          <div id="block-board" class="block-board" aria-label="Block Blast board"></div>
+          <div id="piece-rack" class="piece-rack" aria-label="Available pieces"></div>
+        </div>
+      </section>
+
+      <section id="tetris-view" class="game-view">
+        <div class="tetris-shell">
+          <canvas id="tetris-canvas" class="arcade-canvas" width="520" height="640" aria-label="NES Tetris game"></canvas>
+          <aside class="game-sidebar">
+            <strong>NES Tetris</strong>
+            <span id="tetris-score">Score: 0</span>
+            <span id="tetris-lines">Lines: 0</span>
+            <span id="tetris-level">Level: 0</span>
+            <label class="sidebar-field">
+              Start
+              <select id="tetris-start-level" aria-label="Tetris start level">
+                <option value="0">0</option>
+                <option value="9">9</option>
+                <option value="15">15</option>
+                <option value="18">18</option>
+                <option value="19">19</option>
+              </select>
+            </label>
+            <button id="tetris-reset">Restart</button>
+          </aside>
+        </div>
+        <p id="tetris-message" class="status">Ready...</p>
+      </section>
+
+      <section id="pong-view" class="game-view">
+        <div class="toolbar">
+          <div class="stats">
+            <strong>Pong</strong>
+            <span id="pong-score">You: 0</span>
+            <span id="pong-ai-score">AI: 0</span>
+          </div>
+          <div class="controls">
+            <select id="pong-difficulty" aria-label="Pong AI difficulty">
+              <option>Easy</option>
+              <option>Medium</option>
+              <option>Hard</option>
+              <option>Impossible</option>
+            </select>
+            <button id="pong-reset">Restart</button>
+          </div>
+        </div>
+        <p id="pong-message" class="status">Move your mouse over the board. First to 3 wins.</p>
+        <canvas id="pong-canvas" class="arcade-canvas" width="760" height="460" aria-label="Pong game"></canvas>
+      </section>
+
+      <section id="nvda-view" class="game-view">
+        <div class="toolbar">
+          <div class="stats">
+            <strong>NVDA Candles</strong>
+            <span id="nvda-price">Last: --</span>
+            <span id="nvda-range">Range: --</span>
+          </div>
+          <div class="controls">
+            <button class="range-tab active" data-nvda-range="1d">1D</button>
+            <button class="range-tab" data-nvda-range="1w">1W</button>
+            <button class="range-tab" data-nvda-range="1m">1M</button>
+            <button id="nvda-refresh">Refresh</button>
+          </div>
+        </div>
+        <p id="nvda-message" class="status">Daily OHLC candlesticks for NVDA.</p>
+        <canvas id="nvda-canvas" class="arcade-canvas" width="900" height="520" aria-label="NVDA candlestick chart"></canvas>
+      </section>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,509 @@
+:root {
+  --bg: #17191f;
+  --panel: #252a34;
+  --panel-strong: #303747;
+  --text: #f6f2e8;
+  --muted: #aeb7c4;
+  --line: #3d4656;
+  --accent: #f4b942;
+  --blue: #4d9cff;
+  --green: #4fce86;
+  --red: #f45f67;
+  --purple: #a66cf5;
+  --block-size: 54px;
+  --block-gap: 5px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    linear-gradient(135deg, rgba(244, 185, 66, 0.08), transparent 32%),
+    linear-gradient(315deg, rgba(77, 156, 255, 0.08), transparent 30%),
+    var(--bg);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.app {
+  min-height: 100vh;
+}
+
+.screen,
+.game-view {
+  display: none;
+}
+
+.screen.active,
+.game-view.active {
+  display: block;
+}
+
+#lock-screen {
+  min-height: 100vh;
+  place-content: center;
+  padding: 24px;
+}
+
+#lock-screen.active {
+  display: grid;
+}
+
+.calculator {
+  width: min(380px, 100%);
+  padding: 22px;
+  border: 1px solid #4d5568;
+  border-radius: 8px;
+  background: #222832;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+.calc-top {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.85rem;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.calc-top p {
+  margin: 0 0 14px;
+}
+
+.display {
+  display: block;
+  width: 100%;
+  min-height: 74px;
+  padding: 16px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border: 2px inset #68778c;
+  border-radius: 6px;
+  background: #c4d0aa;
+  color: #1c2418;
+  font-family: "Courier New", monospace;
+  font-size: 2.45rem;
+  line-height: 1;
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.calc-key {
+  min-height: 58px;
+  border: 0;
+  border-radius: 6px;
+  background: #e7ebf0;
+  color: #15181d;
+  font-weight: 700;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18);
+}
+
+.calc-key:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+}
+
+.calc-key.muted {
+  background: #98a1ad;
+}
+
+.calc-key.op {
+  background: var(--accent);
+}
+
+.calc-key.enter {
+  background: var(--green);
+}
+
+.calc-key.wide {
+  grid-column: span 2;
+}
+
+#arcade-screen {
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.topbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  max-width: 1160px;
+  margin: 0 auto 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 4.2rem);
+  line-height: 0.95;
+}
+
+.tabs,
+.controls,
+.stats,
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tab,
+.range-tab,
+.toolbar button,
+.toolbar select {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 0 14px;
+}
+
+.tab.active,
+.range-tab.active,
+.toolbar button:hover,
+.game-choice:hover {
+  border-color: var(--accent);
+}
+
+.game-view {
+  max-width: 1160px;
+  margin: 0 auto;
+}
+
+.game-menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.game-choice {
+  min-height: 220px;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  text-align: left;
+}
+
+.game-choice span {
+  display: block;
+  margin-bottom: 12px;
+  font-size: clamp(1.7rem, 4vw, 3rem);
+  font-weight: 800;
+}
+
+.game-choice small {
+  color: rgba(246, 242, 232, 0.82);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.mines-choice {
+  background: linear-gradient(135deg, rgba(244, 95, 103, 0.34), rgba(37, 42, 52, 0.92));
+}
+
+.blocks-choice {
+  background: linear-gradient(135deg, rgba(77, 156, 255, 0.34), rgba(37, 42, 52, 0.92));
+}
+
+.tetris-choice {
+  background: linear-gradient(135deg, rgba(79, 206, 134, 0.34), rgba(37, 42, 52, 0.92));
+}
+
+.pong-choice {
+  background: linear-gradient(135deg, rgba(166, 108, 245, 0.34), rgba(37, 42, 52, 0.92));
+}
+
+.nvda-choice {
+  background: linear-gradient(135deg, rgba(244, 185, 66, 0.34), rgba(37, 42, 52, 0.92));
+}
+
+.toolbar {
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 12px 0;
+}
+
+.stats span,
+.status {
+  color: var(--muted);
+}
+
+.status {
+  min-height: 24px;
+  margin: 0 0 14px;
+}
+
+.mine-board {
+  display: grid;
+  width: fit-content;
+  max-width: 100%;
+  overflow: auto;
+  border: 4px solid #596273;
+  background: #596273;
+}
+
+.mine-cell {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #323946;
+  background: #777f8f;
+  color: #111720;
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.mine-cell.revealed {
+  background: #d7d9dc;
+}
+
+.mine-cell.flagged {
+  color: var(--red);
+}
+
+.mine-cell.mine {
+  background: #f07b78;
+}
+
+.n1 { color: #1b55d9; }
+.n2 { color: #15803d; }
+.n3 { color: #cf1f2d; }
+.n4 { color: #26328f; }
+.n5 { color: #8b1c1c; }
+.n6 { color: #087b83; }
+.n7 { color: #111111; }
+.n8 { color: #5f6670; }
+
+.block-layout {
+  display: grid;
+  gap: 20px;
+  justify-items: center;
+}
+
+.block-board {
+  display: grid;
+  grid-template-columns: repeat(8, var(--block-size));
+  grid-template-rows: repeat(8, var(--block-size));
+  gap: var(--block-gap);
+  padding: 10px;
+  border-radius: 8px;
+  background: #32394b;
+  touch-action: none;
+}
+
+.block-cell {
+  border: 2px solid #1b1f2a;
+  border-radius: 7px;
+  background: #4d566e;
+}
+
+.block-cell.ghost {
+  outline: 4px solid rgba(246, 242, 232, 0.9);
+  outline-offset: -5px;
+}
+
+.block-cell.clearing {
+  background: #4d566e;
+  transform: scale(0.82);
+  opacity: 0.35;
+  transition: transform 70ms ease, opacity 70ms ease;
+}
+
+.piece-rack {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
+  gap: 14px;
+  width: min(980px, 100%);
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.piece-slot {
+  min-height: 300px;
+  display: grid;
+  place-items: center;
+  border-right: 1px solid var(--line);
+}
+
+.piece-slot:last-child {
+  border-right: 0;
+}
+
+.piece {
+  position: relative;
+  display: grid;
+  touch-action: none;
+}
+
+.piece.used {
+  visibility: hidden;
+}
+
+.mini-block {
+  width: var(--block-size);
+  height: var(--block-size);
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  border-radius: 7px;
+}
+
+.drag-piece {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.game-over {
+  color: var(--red);
+}
+
+.arcade-canvas {
+  display: block;
+  width: min(100%, 760px);
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #090b10;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+}
+
+#tetris-canvas {
+  width: min(100%, 520px);
+}
+
+#nvda-canvas {
+  width: min(100%, 900px);
+}
+
+.tetris-shell {
+  display: grid;
+  grid-template-columns: minmax(280px, 520px) 170px;
+  gap: 18px;
+  align-items: start;
+  justify-content: center;
+}
+
+.game-sidebar {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.game-sidebar span {
+  color: var(--muted);
+}
+
+.game-sidebar button {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-strong);
+  color: var(--text);
+}
+
+.sidebar-field {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.sidebar-field select {
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-strong);
+  color: var(--text);
+  padding: 0 10px;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --block-size: 36px;
+    --block-gap: 4px;
+  }
+
+  #arcade-screen {
+    padding: 16px;
+  }
+
+  .topbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .tab {
+    padding: 0 8px;
+    font-size: 0.88rem;
+  }
+
+  .game-menu {
+    grid-template-columns: 1fr;
+  }
+
+  .tetris-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .block-board {
+    grid-template-columns: repeat(8, var(--block-size));
+    grid-template-rows: repeat(8, var(--block-size));
+    gap: var(--block-gap);
+  }
+
+  .piece-rack {
+    grid-template-columns: 1fr;
+  }
+
+  .piece-slot {
+    min-height: 220px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .piece-slot:last-child {
+    border-bottom: 0;
+  }
+
+}
